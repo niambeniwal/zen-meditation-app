@@ -22,6 +22,7 @@ export function MeditationPlayer({ session }: MeditationPlayerProps) {
   const [localStatus, setLocalStatus] = useState<PlayerStatus>('idle')
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const prevFluteVol = useRef(0.4)
+  const prevVoiceVol = useRef(1)
 
   const voiceRate = session.voiceRate ?? 0.85
   const isActive = localStatus === 'playing' || localStatus === 'paused'
@@ -37,9 +38,24 @@ export function MeditationPlayer({ session }: MeditationPlayerProps) {
     }
   }, [session.audioUrl])
 
-  useEffect(() => {
-    flute.setVolume(muted ? 0 : fluteVolume)
-  }, [fluteVolume, muted, flute])
+  const applyFluteVolume = useCallback(
+    (volume: number) => {
+      setFluteVolume(volume)
+      if (!muted) flute.setVolume(volume)
+    },
+    [flute, muted],
+  )
+
+  const applyVoiceVolume = useCallback(
+    (volume: number) => {
+      setVoiceVolume(volume)
+      if (!muted) {
+        voice.setVolume(volume)
+        if (audioRef.current) audioRef.current.volume = volume
+      }
+    },
+    [voice, muted],
+  )
 
   const handleStart = useCallback(async () => {
     setLocalStatus('playing')
@@ -114,12 +130,16 @@ export function MeditationPlayer({ session }: MeditationPlayerProps) {
   const handleMuteToggle = () => {
     if (muted) {
       setMuted(false)
-      setFluteVolume(prevFluteVol.current)
       flute.setVolume(prevFluteVol.current)
+      voice.setVolume(prevVoiceVol.current)
+      if (audioRef.current) audioRef.current.volume = prevVoiceVol.current
     } else {
       prevFluteVol.current = fluteVolume
+      prevVoiceVol.current = voiceVolume
       setMuted(true)
       flute.setVolume(0)
+      voice.setVolume(0)
+      if (audioRef.current) audioRef.current.volume = 0
     }
   }
 
@@ -214,8 +234,8 @@ export function MeditationPlayer({ session }: MeditationPlayerProps) {
         fluteVolume={fluteVolume}
         voiceVolume={voiceVolume}
         muted={muted}
-        onFluteChange={setFluteVolume}
-        onVoiceChange={setVoiceVolume}
+        onFluteChange={applyFluteVolume}
+        onVoiceChange={applyVoiceVolume}
         onMuteToggle={handleMuteToggle}
       />
     </div>

@@ -39,6 +39,7 @@ function wait(ms: number, signal: AbortSignal): Promise<void> {
 function speakSegment(
   text: string,
   rate: number,
+  volume: number,
   signal: AbortSignal,
 ): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -50,6 +51,7 @@ function speakSegment(
     const utterance = new SpeechSynthesisUtterance(text)
     utterance.rate = rate
     utterance.pitch = DEFAULT_PITCH
+    utterance.volume = Math.max(0, Math.min(1, volume))
     const voice = pickCalmVoice()
     if (voice) utterance.voice = voice
 
@@ -76,6 +78,11 @@ export function useVoiceGuide() {
   const abortRef = useRef<AbortController | null>(null)
   const pausedRef = useRef(false)
   const resumeIndexRef = useRef(0)
+  const volumeRef = useRef(1)
+
+  const setVolume = useCallback((volume: number) => {
+    volumeRef.current = Math.max(0, Math.min(1, volume))
+  }, [])
 
   useEffect(() => {
     const loadVoices = () => pickCalmVoice()
@@ -114,7 +121,7 @@ export function useVoiceGuide() {
 
           const ttsAvailable = !!window.speechSynthesis
           if (ttsAvailable) {
-            await speakSegment(segment.text, rate, controller.signal)
+            await speakSegment(segment.text, rate, volumeRef.current, controller.signal)
           }
 
           if (controller.signal.aborted || pausedRef.current) break
@@ -172,5 +179,6 @@ export function useVoiceGuide() {
     pause,
     resume,
     stop,
+    setVolume,
   }
 }

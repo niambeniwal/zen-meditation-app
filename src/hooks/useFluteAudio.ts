@@ -86,11 +86,12 @@ export function useFluteAudio() {
     (volume: number) => {
       const clamped = Math.max(0, Math.min(1, volume))
       targetVolumeRef.current = clamped
-      if (audioRef.current && !fadeTimerRef.current) {
+      clearFade()
+      if (audioRef.current) {
         audioRef.current.volume = clamped
       }
     },
-    [],
+    [clearFade],
   )
 
   return { play, pause, fadeIn, fadeOut, setVolume }
